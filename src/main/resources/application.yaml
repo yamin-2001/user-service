@@ -24,11 +24,13 @@ spring:
   application:
     name: user-service
   config:
-    import: optional:file:.env[.properties]
+    import:
+      - "optional:file:../.env[.properties]"
+      - "optional:file:.env[.properties]"
   datasource:
     url: ${DB_URL:jdbc:postgresql://127.0.0.1:5433/user_db}
     username: ${DB_USERNAME:banking_admin}
-    password: ${DB_PASSWORD:postgres}
+    password: ${DB_PASSWORD}
   jpa:
     hibernate:
       ddl-auto: update
@@ -40,7 +42,7 @@ spring:
     redis:
       host: ${REDIS_HOST:127.0.0.1}
       port: ${REDIS_PORT:6379}
-      password: ${REDIS_PASSWORD:REDACTED}
+      password: ${REDIS_PASSWORD}
       timeout: 2s
       connect-timeout: 2s
   kafka:
@@ -70,7 +72,8 @@ app:
     log-bodies: true
     max-body-length: 2048
   jwt:
-    secret: ${JWT_SECRET:REDACTED}
+    # MUST be identical to the api-gateway secret, and at least 32 characters.
+    secret: ${JWT_SECRET}
     expiration-ms: 3600000
   notification:
     base-url: http://notification-service
@@ -84,7 +87,8 @@ app:
 
   messaging:
     producer-name: user-service
-    crypto-key: ${EVENT_CRYPTO_KEY:REDACTED}
+    # Must decode to exactly 32 bytes and match otp-service and notification-service.
+    crypto-key: ${EVENT_CRYPTO_KEY}
     relay-interval-ms: 1000
 
 logging:
