@@ -205,7 +205,7 @@ Example — a 401 from `POST /api/auth/login`:
 ## Database
 
 **Database name:** `user_db` — `spring.datasource.url: ${DB_URL:jdbc:postgresql://127.0.0.1:5433/user_db}`.
-Created by `postgres/init/01-create-databases.sql` (`CREATE DATABASE user_db;`) in the PostgreSQL 16 container `banking-postgres`, published on host port **5433**. The schema is managed by Hibernate with `spring.jpa.hibernate.ddl-auto: update`.
+Created by `postgres-init/01-create-databases.sql` (`CREATE DATABASE user_db;`) in the PostgreSQL 16 container `banking-postgres`, published on host port **5433**. The schema is managed by Hibernate with `spring.jpa.hibernate.ddl-auto: update`.
 
 ### Table `users`
 
@@ -380,13 +380,13 @@ Payload — `com.banking.user.messaging.payload.EmailVerificationRequestedPayloa
 | `spring.config.import` | `optional:file:.env[.properties]` | Loads a local `.env` file if present |
 | `spring.datasource.url` | `${DB_URL:jdbc:postgresql://127.0.0.1:5433/user_db}` | JDBC URL |
 | `spring.datasource.username` | `${DB_USERNAME:banking_admin}` | Database user |
-| `spring.datasource.password` | `${DB_PASSWORD:REDACTED}` | Database password |
+| `spring.datasource.password` | `${DB_PASSWORD}` | Database password |
 | `spring.jpa.hibernate.ddl-auto` | `update` | Hibernate updates the schema on start |
 | `spring.jpa.open-in-view` | `false` | OSIV disabled |
 | `spring.jpa.properties.hibernate.dialect` | `org.hibernate.dialect.PostgreSQLDialect` | Hibernate dialect |
 | `spring.data.redis.host` | `${REDIS_HOST:127.0.0.1}` | Redis host (rate limiter) |
 | `spring.data.redis.port` | `${REDIS_PORT:6379}` | Redis port |
-| `spring.data.redis.password` | `${REDIS_PASSWORD:REDACTED}` | Redis password |
+| `spring.data.redis.password` | `${REDIS_PASSWORD}` | Redis password |
 | `spring.data.redis.timeout` | `2s` | Command timeout |
 | `spring.data.redis.connect-timeout` | `2s` | Connect timeout |
 | `spring.kafka.bootstrap-servers` | `${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}` | Kafka brokers |
@@ -403,7 +403,7 @@ Payload — `com.banking.user.messaging.payload.EmailVerificationRequestedPayloa
 
 | Name | Default | Meaning |
 |---|---|---|
-| `app.jwt.secret` | `${JWT_SECRET:REDACTED}` | HMAC-SHA key for signing JWTs. **Must be identical to `api-gateway`'s `app.jwt.secret`.** |
+| `app.jwt.secret` | `${JWT_SECRET:<your JWT secret>}` | HMAC-SHA key for signing JWTs. **Must be identical to `api-gateway`'s `app.jwt.secret`.** |
 | `app.jwt.expiration-ms` | `3600000` | JWT lifetime in ms (1 hour). `AuthResponse.expiresIn` is `3600` seconds. |
 | `app.notification.base-url` | `http://notification-service` | Eureka service name resolved by the load balancer; used for `POST /internal/notifications/email` |
 | `app.registration.verification-required` | `true` | `false` = new users are active at once (for automated tests). Keep `true` otherwise. |
@@ -412,7 +412,7 @@ Payload — `com.banking.user.messaging.payload.EmailVerificationRequestedPayloa
 | `app.registration.min-response-millis` | `400` | Floor for the register response time (anti-enumeration), plus a random 0–59 ms |
 | `app.registration.max-emails-per-address-per-hour` | `3` | Redis-backed per-address e-mail cap |
 | `app.messaging.producer-name` | `user-service` | The `producer` field of every event envelope |
-| `app.messaging.crypto-key` | `${EVENT_CRYPTO_KEY:REDACTED}` | Base64 32-byte AES key used to encrypt the verification token in the event |
+| `app.messaging.crypto-key` | `${EVENT_CRYPTO_KEY:<your event crypto key>}` | Base64 32-byte AES key used to encrypt the verification token in the event |
 | `app.messaging.relay-interval-ms` | `1000` | Outbox relay poll interval |
 
 `app.registration.*` is bound to `com.banking.user.config.RegistrationProperties` (`@ConfigurationProperties(prefix = "app.registration")`, a record): `boolean verificationRequired, String verifyUrl, int tokenTtlHours, int minResponseMillis, int maxEmailsPerAddressPerHour`.
@@ -425,15 +425,15 @@ Payload — `com.banking.user.messaging.payload.EmailVerificationRequestedPayloa
 |---|---|---|
 | `DB_URL` | `jdbc:postgresql://127.0.0.1:5433/user_db` | `spring.datasource.url` |
 | `DB_USERNAME` | `banking_admin` | `spring.datasource.username` |
-| `DB_PASSWORD` | `REDACTED` | `spring.datasource.password` |
+| `DB_PASSWORD` | *(no default — mandatory)* | `spring.datasource.password` |
 | `REDIS_HOST` | `127.0.0.1` | `spring.data.redis.host` |
 | `REDIS_PORT` | `6379` | `spring.data.redis.port` |
-| `REDIS_PASSWORD` | `REDACTED` | `spring.data.redis.password` |
+| `REDIS_PASSWORD` | *(no default — mandatory)* | `spring.data.redis.password` |
 | `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` | `spring.kafka.bootstrap-servers` |
 | `EUREKA_URL` | `http://localhost:8761/eureka` | Eureka default zone |
-| `JWT_SECRET` | `REDACTED` | `app.jwt.secret` |
+| `JWT_SECRET` | `<your JWT secret>` | `app.jwt.secret` |
 | `VERIFY_URL` | `http://localhost:3000/verify.html` | `app.registration.verify-url` |
-| `EVENT_CRYPTO_KEY` | `REDACTED` | `app.messaging.crypto-key` |
+| `EVENT_CRYPTO_KEY` | `<your event crypto key>` | `app.messaging.crypto-key` |
 | `SERVER_PORT` | — | Spring Boot standard; `run-all.sh` sets it to `8083` |
 | `SPRING_DATASOURCE_URL` / `SPRING_DATASOURCE_USERNAME` / `SPRING_DATASOURCE_PASSWORD` | — | Spring Boot relaxed-binding overrides; `run-all.sh` sets them to `jdbc:postgresql://127.0.0.1:5433/user_db`, `banking_admin` and `$DB_PASSWORD` |
 
@@ -443,7 +443,7 @@ There is no variable without a safe default, but three of them are only safe as 
 
 | Name | Why it matters |
 |---|---|
-| `JWT_SECRET` | Must be **identical** to the API gateway's `app.jwt.secret`. The two defaults differ (`REDACTED` here versus `REDACTED` in the gateway), so without this the gateway rejects every token this service issues. |
+| `JWT_SECRET` | Must be **identical** to the API gateway's `app.jwt.secret`. Neither service has a default, so the two values must be set to the same string by hand — otherwise the gateway rejects every token this service issues. |
 | `EVENT_CRYPTO_KEY` | Base64 32 bytes; must be **identical** to `notification-service`'s key, or the notification service cannot decrypt the verification token and no verification e-mail is sent. |
 | `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` | Point at the right PostgreSQL instance and database. |
 
@@ -602,14 +602,14 @@ java -jar target/user-service-0.0.1-SNAPSHOT.jar
 ```bash
 export DB_URL='jdbc:postgresql://127.0.0.1:5433/user_db'
 export DB_USERNAME='banking_admin'
-export DB_PASSWORD='REDACTED'
+export DB_PASSWORD='<your postgres password>'
 export REDIS_HOST='127.0.0.1'
 export REDIS_PORT='6379'
-export REDIS_PASSWORD='REDACTED'
+export REDIS_PASSWORD='<your redis password>'
 export KAFKA_BOOTSTRAP_SERVERS='localhost:9092'
 export EUREKA_URL='http://localhost:8761/eureka'
-export JWT_SECRET='REDACTED'
-export EVENT_CRYPTO_KEY='REDACTED'
+export JWT_SECRET='<your JWT secret>'
+export EVENT_CRYPTO_KEY='<your event crypto key>'
 export VERIFY_URL='http://localhost:3000/verify.html'
 export SERVER_PORT='8083'
 ```
@@ -681,12 +681,12 @@ curl -i http://localhost:8083/internal/users/1
 | `management.server.port` | `18083` | The metrics port conflicts with another service |
 | `DB_URL` | `jdbc:postgresql://127.0.0.1:5433/user_db` | The database is not on the default host/port |
 | `DB_USERNAME` | `banking_admin` | The database user differs |
-| `DB_PASSWORD` | `REDACTED` | The database password differs |
-| `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` | `127.0.0.1` / `6379` / `REDACTED` | Redis is elsewhere (the limiter fails open if it is unreachable) |
+| `DB_PASSWORD` | *(unset)* | The database password differs |
+| `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` | `127.0.0.1` / `6379` / *(unset)* | Redis is elsewhere (the limiter fails open if it is unreachable) |
 | `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` | The broker is elsewhere |
 | `EUREKA_URL` | `http://localhost:8761/eureka` | The discovery server is elsewhere |
-| `JWT_SECRET` | `REDACTED` | **Always set it to the same value as the API gateway** |
-| `EVENT_CRYPTO_KEY` | `REDACTED` | **Always set it to the same value as notification-service** |
+| `JWT_SECRET` | `<your JWT secret>` | **Always set it to the same value as the API gateway** |
+| `EVENT_CRYPTO_KEY` | `<your event crypto key>` | **Always set it to the same value as notification-service** |
 | `app.jwt.expiration-ms` | `3600000` | The token lifetime should be different (1 hour) |
 | `app.registration.verification-required` | `true` | Only set to `false` for automated tests |
 | `app.registration.token-ttl-hours` | `24` | The verification link should live longer or shorter |
@@ -725,4 +725,4 @@ curl -i http://localhost:8083/internal/users/1
 - **The `users` table has no index** other than the primary key and the unique constraint on `email`.
 - **`GET /internal/users/{id}` has no type-mismatch handling**, so a non-numeric id produces a 500 rather than a 400.
 - **`passwordHash` is never exposed** in any DTO, but it is stored in `users.password_hash` in clear column form (BCrypt hash, not reversible).
-- **The gateway's default `app.jwt.secret` differs from this service's default.** The gateway ships `REDACTED`; this service ships `REDACTED`. Both work only because `JWT_SECRET` happens to be set to the same value in `user-service/.env` and `api-gateway/.env`. Without that, no token issued here is accepted by the gateway.
+- **`JWT_SECRET` must be identical in this service and the API gateway.** Neither has a built-in default any more — `app.jwt.secret` is `${JWT_SECRET}` in both, and the service refuses to start without it. If you set different values in `user-service/.env` and `api-gateway/.env`, no token issued here is accepted by the gateway.
